@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="et">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#09090b" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Trenn PRO" />
+  <title>Trenn & Reaalaja Agent</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="apple-touch-icon" href="./icon.svg" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <!-- TOAST CONTAINER -->
+  <div id="toastContainer" class="toast-wrap"></div>
+
+  <!-- CONFIRMATION MODAL -->
+  <div id="confirmModal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div id="confirmTitle" style="font-size:14px;font-weight:700;margin-bottom:6px;">Kinnita tegevus</div>
+      <p id="confirmMessage" class="text-muted" style="font-size:12px;margin:0 0 14px;line-height:1.45;"></p>
+      <div class="grid-2">
+        <button id="confirmCancelBtn" class="btn">Tühista</button>
+        <button id="confirmOkBtn" class="btn btn-primary">Kinnita</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- STICKY HEADER -->
+  <header class="app-header">
+    <div class="container">
+      <div class="header-top">
+        <div class="brand-wrap">
+          <div id="headerDayBadge" class="day-badge">E</div>
+          <div style="min-width:0;">
+            <h1 class="brand-title">Trenn & Reaalaja Agent</h1>
+            <p id="headerSubtitle" class="brand-sub">Nädal 6 • Intensiivsuse tõus • RIR ~1–2</p>
+          </div>
+        </div>
+
+        <div class="stopwatch-box">
+          <span id="workoutStopwatchDisplay" class="stopwatch-time tabular">00:00</span>
+          <button id="toggleStopwatchBtn" onclick="toggleWorkoutStopwatch()" class="btn-xs">Start</button>
+          <button onclick="resetWorkoutStopwatch()" title="Nulli trenni kell" class="btn-icon-xs">↺</button>
+        </div>
+      </div>
+
+      <div class="grid-8" id="weekSelectorBar"></div>
+    </div>
+  </header>
+
+  <!-- MAIN CONTENT -->
+  <main class="container">
+
+    <!-- ==================================================== -->
+    <!-- TAB 1: TRENN                                         -->
+    <!-- ==================================================== -->
+    <section id="tab-trenn" class="stack">
+
+      <div class="grid-7" id="workoutDaySelector"></div>
+
+      <!-- Live Readiness Banner -->
+      <div id="readinessBanner" class="card"></div>
+
+      <!-- Day Summary & Controls -->
+      <div class="card stack-sm">
+        <div class="row-start">
+          <div style="min-width:0;">
+            <div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;">
+              <h2 id="dayTitleText" style="font-size:14px;font-weight:700;margin:0;">Esmaspäev — Ülakeha 1</h2>
+              <span id="deloadBadge" class="badge badge-ok hidden">Deload</span>
+              <span id="skippedDayBadge" class="badge badge-warn hidden">Jäi vahele</span>
+            </div>
+            <p id="dayMetaText" class="text-muted tabular" style="font-size:11px;margin:3px 0 0;"></p>
+          </div>
+          <button id="copyPrevWeekBtn" onclick="copyAllPreviousWeekWeights()" class="btn-xs" style="flex-shrink:0;">
+            Kopeeri eelm.
+          </button>
+        </div>
+
+        <!-- Skipped Day Toggle -->
+        <div class="stack-sm">
+          <button id="skippedToggleBtn" onclick="toggleWorkoutSkipped()" class="subcard row-between" style="width:100%;text-align:left;">
+            <div>
+              <div id="skippedToggleTitle" style="font-size:12px;font-weight:600;">Sel päeval ei jõudnud trenni</div>
+              <div class="text-dim" style="font-size:10px;">Saad trenni teha R–P või jätkata järgmisel päeval</div>
+            </div>
+            <span id="skippedToggleStatus" class="badge">Märgi</span>
+          </button>
+          <div id="skippedReasonWrap" class="hidden">
+            <input id="skippedReasonInput" type="text" class="input" placeholder="Põhjus või plaan (nt Teen reedel järele)..." onchange="updateSessionMeta('skipReason', this.value)" />
+          </div>
+        </div>
+
+        <!-- Mode Toggles -->
+        <div id="plannedDayTogglesWrap" class="grid-3">
+          <button id="quickModeToggleBtn" onclick="toggleQuickMode()" class="subcard" style="text-align:left;">
+            <div class="row-between">
+              <span style="font-size:11px;font-weight:700;">45 min</span>
+              <span id="quickModeStatus" class="text-dim" style="font-size:10px;font-weight:600;">Väljas</span>
+            </div>
+            <div class="text-dim" style="font-size:9px;margin-top:2px;">Põhiharjutused</div>
+          </button>
+
+          <button id="tiredModeToggleBtn" onclick="toggleTiredMode()" class="subcard" style="text-align:left;">
+            <div class="row-between">
+              <span style="font-size:11px;font-weight:700;">Väsinud</span>
+              <span id="tiredModeStatus" class="text-dim" style="font-size:10px;font-weight:600;">Väljas</span>
+            </div>
+            <div class="text-dim" style="font-size:9px;margin-top:2px;">-1 seeria</div>
+          </button>
+
+          <button id="warmupToggleCard" onclick="toggleWarmupDone()" class="subcard" style="text-align:left;">
+            <div class="row-between">
+              <span style="font-size:11px;font-weight:700;">Soojendus</span>
+              <span id="warmupCheckBadge" class="text-dim" style="font-size:10px;font-weight:600;">—</span>
+            </div>
+            <div class="text-dim" style="font-size:9px;margin-top:2px;">5–8 min</div>
+          </button>
+        </div>
+
+        <!-- Progress & Date/Duration -->
+        <div id="setsProgressWrap" class="stack-sm">
+          <div class="row-between tabular" style="font-size:11px;">
+            <span id="setsProgressText" style="font-weight:600;">Tehtud: 0 / 14 seeriat</span>
+            <span id="weekRuleBadge" class="text-muted">Siht: RIR ~2</span>
+          </div>
+          <div class="progress-track">
+            <div id="setsProgressBar" class="progress-fill" style="width:0%;"></div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="subcard row-between">
+            <label for="sessionDateInput" class="text-dim" style="font-size:11px;">Kuup.</label>
+            <input id="sessionDateInput" type="date" onchange="updateSessionMeta('completedDate', this.value)" style="background:transparent;border:none;outline:none;font-size:11px;font-weight:600;text-align:right;width:100%;" />
+          </div>
+          <div class="subcard row-between tabular">
+            <label for="sessionDurationInput" class="text-dim" style="font-size:11px;">Min</label>
+            <div style="display:flex;align-items:center;gap:4px;">
+              <button onclick="stepSessionDuration(-5)" class="btn-icon-xs">-</button>
+              <input id="sessionDurationInput" type="number" inputmode="numeric" placeholder="65" onchange="updateSessionMeta('durationMin', this.value)" style="width:34px;background:transparent;border:none;outline:none;text-align:center;font-size:12px;font-weight:700;" />
+              <button onclick="stepSessionDuration(5)" class="btn-icon-xs">+</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Planned Exercise Cards -->
+      <div id="exerciseCardsContainer" class="stack"></div>
+
+      <!-- Custom / Free-Form Exercises -->
+      <div class="card stack-sm">
+        <div>
+          <h3 id="customSectionTitle" style="font-size:13px;font-weight:700;margin:0;">Lisaharjutused vabas vormis</h3>
+          <p class="text-dim" style="font-size:11px;margin:2px 0 0;">Lisa R–P tehtud harjutused, järele tehtud trenn või lisaseeriad.</p>
+        </div>
+
+        <div id="weekendTemplateImporter" class="subcard stack-sm hidden">
+          <div class="text-muted" style="font-size:11px;font-weight:600;">Laadi vahelejäänud kavapäev siia päevale:</div>
+          <div class="grid-4">
+            <button onclick="importPlannedDayToCustom('E')" class="btn-xs">+ E (Üla 1)</button>
+            <button onclick="importPlannedDayToCustom('T')" class="btn-xs">+ T (Ala 1)</button>
+            <button onclick="importPlannedDayToCustom('K')" class="btn-xs">+ K (Üla 2)</button>
+            <button onclick="importPlannedDayToCustom('N')" class="btn-xs">+ N (Ala 2)</button>
+          </div>
+        </div>
+
+        <div style="display:flex;gap:6px;">
+          <input id="newCustomExInput" type="text" class="input" placeholder="Harjutuse nimi (nt Kätekõverdused, Kael)..." onkeydown="if(event.key==='Enter') addCustomExercise()" />
+          <button onclick="addCustomExercise()" class="btn btn-primary" style="flex-shrink:0;">+ Lisa</button>
+        </div>
+
+        <div id="customExercisesContainer" class="stack-sm"></div>
+
+        <div style="padding-top:6px;border-top:1px solid var(--border);">
+          <label for="freeFormWorkoutInput" class="text-muted" style="display:block;font-size:11px;margin-bottom:4px;">Vabas vormis tekstilogi (nt KV ÜFT, jooks, ujumine)</label>
+          <textarea id="freeFormWorkoutInput" rows="2" class="textarea" placeholder="nt 3.2 km jooks 15:30, 60 kätekõverdust..." onchange="updateSessionMeta('freeFormLog', this.value)"></textarea>
+        </div>
+      </div>
+
+      <!-- General Session Note -->
+      <div class="card">
+        <label for="sessionNoteInput" class="text-muted" style="display:block;font-size:11px;font-weight:600;margin-bottom:5px;">Treeningu üldmärkused</label>
+        <textarea id="sessionNoteInput" rows="2" class="textarea" placeholder="Mis õnnestus, mida järgmisel korral muuta..." onchange="updateSessionMeta('sessionNote', this.value)"></textarea>
+      </div>
+    </section>
+
+    <!-- ==================================================== -->
+    <!-- TAB 2: AGENT (REAALAJA ANALÜÜTIKA & GEMINI COACH)    -->
+    <!-- ==================================================== -->
+    <section id="tab-agent" class="stack hidden">
+
+      <div id="agentNextWorkoutCard" class="card"></div>
+
+      <div id="agentDiagnosticsCard" class="card"></div>
+
+      <div id="agentVolumeAuditCard" class="card"></div>
+
+      <div id="agentStrengthCard" class="card"></div>
+
+      <!-- Live AI Coach Box -->
+      <div class="card stack-sm">
+        <div class="row-between">
+          <div>
+            <h3 style="font-size:13px;font-weight:700;margin:0;">Küsi Treeninguagendilt</h3>
+            <p class="text-dim" style="font-size:10px;margin:2px 0 0;">Töötab kohe lokaalselt või reaalajas Gemini API võtmega</p>
+          </div>
+          <button onclick="clearAgentChat()" class="btn-xs text-muted">Tühjenda</button>
+        </div>
+
+        <div style="display:flex;flex-wrap:wrap;gap:5px;">
+          <button onclick="askAgentQuestion('Analüüsi mu senist N1–N5 arengut ja ütle 3 peamist fookust N6 jaoks.')" class="chip">Analüüsi N1–N5</button>
+          <button onclick="askAgentQuestion('Miks mu Rumeenia jõutõmme (RDL) püsib 60 kg peal?')" class="chip">RDL pudelikael</button>
+          <button onclick="askAgentQuestion('Kuidas saada kaal 87,4 kg pealt 90+ kg peale ilma kaloreid lugemata?')" class="chip">Kaal 90+ kg</button>
+          <button onclick="askAgentQuestion('Millega asendada lamades surumine, kui pink on kinni?')" class="chip">Benchi asendus</button>
+        </div>
+
+        <div id="agentChatMessages" class="subcard stack-sm" style="max-height:260px;overflow-y:auto;display:flex;flex-direction:column;"></div>
+
+        <div style="display:flex;gap:6px;">
+          <input id="agentChatInput" type="text" class="input" placeholder="Kirjuta küsimus treeningu või taastumise kohta..." onkeydown="if(event.key==='Enter') askAgentQuestion()" />
+          <button onclick="askAgentQuestion()" class="btn btn-primary" style="flex-shrink:0;">Küsi</button>
+        </div>
+
+        <details style="margin-top:4px;">
+          <summary class="text-dim" style="font-size:11px;cursor:pointer;">Valikuline: ühenda Gemini API võti (salvestub ainult telefoni)</summary>
+          <div style="margin-top:6px;display:flex;gap:6px;">
+            <input id="geminiApiKeyInput" type="password" class="input" placeholder="AIzaSy..." onchange="saveGeminiApiKey(this.value)" />
+            <button onclick="saveGeminiApiKey(document.getElementById('geminiApiKeyInput').value)" class="btn">Salvesta</button>
+          </div>
+        </details>
+      </div>
+    </section>
+
+    <!-- ==================================================== -->
+    <!-- TAB 3: PÄEVIK & TOIT                                 -->
+    <!-- ==================================================== -->
+    <section id="tab-paevik" class="stack hidden">
+
+      <div class="grid-7" id="diaryDaySelector"></div>
+
+      <div class="card row-between">
+        <div style="min-width:0;">
+          <h2 id="diaryHeaderTitle" style="font-size:14px;font-weight:700;margin:0;"></h2>
+          <p id="diaryHeaderSub" class="text-muted" style="font-size:11px;margin:2px 0 0;"></p>
+        </div>
+        <div id="weighInCountBadge" class="badge tabular">0 / 3 kaalumist</div>
+      </div>
+
+      <div class="card stack-sm">
+        <div class="grid-2">
+          <div class="subcard">
+            <div class="row-between" style="margin-bottom:6px;">
+              <span style="font-size:11px;font-weight:600;">Kaal (kg)</span>
+              <span id="weekAvgWeightBadge" class="text-dim tabular" style="font-size:10px;">Keskm: —</span>
+            </div>
+            <div class="stepper tabular">
+              <button onclick="stepDiaryValue('weight', -0.1)" class="step-btn">-</button>
+              <div class="step-val-wrap">
+                <input id="diaryWeightInput" type="number" step="0.1" inputmode="decimal" placeholder="87.4" onchange="saveDiaryField('weight', this.value)" class="step-input" />
+              </div>
+              <button onclick="stepDiaryValue('weight', 0.1)" class="step-btn">+</button>
+            </div>
+          </div>
+
+          <div class="subcard">
+            <div class="row-between" style="margin-bottom:6px;">
+              <span style="font-size:11px;font-weight:600;">Uni (h)</span>
+              <span class="text-dim" style="font-size:10px;">Siht: 7–8 h</span>
+            </div>
+            <div class="stepper tabular">
+              <button onclick="stepDiaryValue('sleep', -0.5)" class="step-btn">-</button>
+              <div class="step-val-wrap">
+                <input id="diarySleepInput" type="number" step="0.5" inputmode="decimal" placeholder="7.5" onchange="saveDiaryField('sleep', this.value)" class="step-input" />
+              </div>
+              <button onclick="stepDiaryValue('sleep', 0.5)" class="step-btn">+</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="subcard">
+          <div class="row-between" style="margin-bottom:6px;">
+            <span style="font-size:11px;font-weight:600;">Enesetunne (1–5)</span>
+            <span id="diaryFeelingLabel" class="text-muted" style="font-size:11px;">Valimata</span>
+          </div>
+          <div class="grid-5" id="feelingButtonsContainer"></div>
+        </div>
+      </div>
+
+      <!-- Universal Meals -->
+      <div class="card stack-sm">
+        <div class="row-between">
+          <div>
+            <h3 style="font-size:13px;font-weight:700;margin:0;">Päevased toidukorrad</h3>
+            <p class="text-dim" style="font-size:10px;margin:2px 0 0;">Märgi „Sõin ✓” ilma gramme või kaloreid lugemata</p>
+          </div>
+          <button onclick="resetDailyMeals()" class="btn-xs text-muted">Nulli</button>
+        </div>
+
+        <div class="stack-sm" id="mealSlotsContainer"></div>
+
+        <div style="padding-top:6px;border-top:1px solid var(--border);" class="stack-sm">
+          <div class="text-dim" style="font-size:10px;font-weight:600;">Kiirmärksõnad:</div>
+          <div style="display:flex;flex-wrap:wrap;gap:4px;" id="foodTagsContainer"></div>
+        </div>
+
+        <input id="diaryFoodFreeTextInput" type="text" class="input" placeholder="Vabas vormis toidumärkus (valikuline)..." onchange="saveDiaryField('foodFreeText', this.value)" />
+      </div>
+
+      <!-- Supplements -->
+      <div class="card stack-sm">
+        <h3 style="font-size:13px;font-weight:700;margin:0;">Toidulisandid</h3>
+
+        <div class="subcard stack-sm">
+          <div class="row-between">
+            <span style="font-size:11px;font-weight:600;">Möller's kalamaksaõli</span>
+            <span id="mollerSummaryBadge" class="text-muted tabular" style="font-size:11px;">0 ml</span>
+          </div>
+          <div class="grid-4" id="mollerButtonsContainer"></div>
+        </div>
+
+        <button id="creatineToggleBtn" onclick="toggleCreatine()" class="subcard row-between" style="width:100%;text-align:left;">
+          <div>
+            <div style="font-size:12px;font-weight:700;">Kreatiinmonohüdraat (5 g)</div>
+            <div class="text-dim" style="font-size:10px;">Iga päev, ka puhkepäevadel</div>
+          </div>
+          <span id="creatineCheckBadge" class="badge">Märgi 5 g</span>
+        </button>
+
+        <div class="subcard stack-sm">
+          <div class="row-between">
+            <span style="font-size:11px;font-weight:600;">ICONFIT Whey 80</span>
+            <span id="powderProteinEquivalent" class="text-ok tabular" style="font-size:11px;font-weight:600;">Võtmata</span>
+          </div>
+          <div class="grid-4">
+            <button onclick="saveDiaryField('powderGrams', 0)" id="powderBtn0" class="pill-btn"><span class="pill-main">0 g</span><span class="pill-sub">Ei</span></button>
+            <button onclick="saveDiaryField('powderGrams', 25)" id="powderBtn25" class="pill-btn"><span class="pill-main">25 g</span><span class="pill-sub">19g V</span></button>
+            <button onclick="saveDiaryField('powderGrams', 35)" id="powderBtn35" class="pill-btn"><span class="pill-main">35 g</span><span class="pill-sub">26,6g V</span></button>
+            <button onclick="saveDiaryField('powderGrams', 40)" id="powderBtn40" class="pill-btn"><span class="pill-main">40 g</span><span class="pill-sub">30,4g V</span></button>
+          </div>
+        </div>
+
+        <div>
+          <label for="diaryNoteInput" class="text-muted" style="display:block;font-size:11px;margin-bottom:4px;">Päeva üldmärkus (taastumine, enesetunne)</label>
+          <input id="diaryNoteInput" type="text" class="input" placeholder="nt Hea uni, kontrollitud tempo..." onchange="saveDiaryField('note', this.value)" />
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================================================== -->
+    <!-- TAB 4: ARENG & TSÜKLID                               -->
+    <!-- ==================================================== -->
+    <section id="tab-areng" class="stack hidden">
+
+      <div id="weightTrendAdvisorCard" class="card"></div>
+
+      <div class="card stack-sm">
+        <div class="row-between">
+          <span style="font-size:13px;font-weight:700;">Tsükli seaded</span>
+          <span id="cycleBadgeText" class="badge">Tsükkel 1</span>
+        </div>
+        <div class="subcard row-between">
+          <label for="settingStartDate" class="text-muted" style="font-size:11px;">Tsükli 1. esmaspäev:</label>
+          <input id="settingStartDate" type="date" onchange="updateSettings('startDate', this.value)" style="background:transparent;border:none;outline:none;font-size:12px;font-weight:700;text-align:right;" />
+        </div>
+        <button onclick="startNewEightWeekCycle()" class="btn" style="width:100%;">
+          Arhiveeri praegune & alusta uut 8-ndl tsüklit
+        </button>
+      </div>
+
+      <div class="card stack-sm">
+        <h2 style="font-size:13px;font-weight:700;margin:0;">Harjutuste areng (N1–N8)</h2>
+        <select id="progressionExerciseSelect" class="select" onchange="renderExerciseProgressionHistory()"></select>
+        <div id="progressionMiniChart" class="subcard"></div>
+        <div id="progressionHistoryCards" class="grid-2"></div>
+      </div>
+
+      <div class="stack-sm">
+        <div class="row-between" style="padding:0 2px;">
+          <h2 style="font-size:13px;font-weight:700;margin:0;">8 nädala koondülevaade</h2>
+          <span class="text-dim" style="font-size:10px;">Siht: +0,15..+0,25 kg/ndl</span>
+        </div>
+        <div id="weeklySummaryCardsContainer" class="stack-sm"></div>
+      </div>
+    </section>
+
+    <!-- ==================================================== -->
+    <!-- TAB 5: ANDMED / PWA / EKSPORT                        -->
+    <!-- ==================================================== -->
+    <section id="tab-chati" class="stack hidden">
+
+      <div id="pwaInstallBanner" class="card card-ok row-between hidden">
+        <div>
+          <div style="font-size:12px;font-weight:700;">Paigalda telefonis äpina</div>
+          <div class="text-muted" style="font-size:11px;">Avaneb täisekraanil ja töötab 100% offline</div>
+        </div>
+        <button onclick="triggerPwaInstall()" class="btn btn-ok">Paigalda</button>
+      </div>
+
+      <div class="card stack-sm">
+        <h2 style="font-size:13px;font-weight:700;margin:0;">Aruande kopeerimine vestlusesse</h2>
+        <button onclick="generateAndCopyChatReport('week')" class="btn btn-primary row-between" style="width:100%;">
+          <span>Kopeeri nädala kokkuvõte</span>
+          <span id="copyBtnWeekLabel" class="badge" style="background:#27272a;color:#f4f4f5;">Nädal 6</span>
+        </button>
+        <button onclick="generateAndCopyChatReport('today')" class="btn row-between" style="width:100%;">
+          <span>Kopeeri valitud päeva logi</span>
+          <span id="copyBtnTodayLabel" class="badge">Esmaspäev</span>
+        </button>
+        <button onclick="generateAndCopyChatReport('all')" class="btn row-between" style="width:100%;">
+          <span>Kopeeri kogu 8 nädala raport</span>
+          <span class="badge">N1–N8</span>
+        </button>
+
+        <div id="chatCopySuccessBanner" class="subcard card-ok hidden" style="font-size:11px;font-weight:600;">
+          Kopeeritud lõikelauale! Kleebi otse vestlusesse.
+        </div>
+
+        <div class="row-between" style="margin-top:4px;">
+          <label for="chatReportPreview" class="text-dim" style="font-size:11px;">Eelvaade</label>
+          <button onclick="copyPreviewTextarea()" class="btn-xs">Kopeeri uuesti</button>
+        </div>
+        <textarea id="chatReportPreview" rows="7" readonly class="textarea" style="font-family:ui-monospace,monospace;font-size:11px;"></textarea>
+      </div>
+
+      <div class="card stack-sm">
+        <h3 style="font-size:13px;font-weight:700;margin:0;">Varukoopia ja sünkroonimine (JSON)</h3>
+        <div class="grid-2">
+          <button onclick="exportBackupJSONFile()" class="btn btn-primary">Laadi alla .JSON</button>
+          <label class="btn" style="cursor:pointer;margin:0;">
+            <span>Laadi .JSON failist</span>
+            <input type="file" accept=".json,application/json" class="hidden" onchange="importBackupJSONFile(event)" />
+          </label>
+        </div>
+        <div class="grid-2">
+          <button onclick="copyBackupJSONToClipboard()" class="btn">Kopeeri JSON kood</button>
+          <button onclick="restoreBackupFromTextarea()" class="btn">Taasta tekstist</button>
+        </div>
+        <textarea id="backupJsonTextarea" rows="2" class="textarea" style="font-family:ui-monospace,monospace;font-size:10px;" placeholder="Kleebi JSON varukoopia siia..."></textarea>
+
+        <div class="row-between" style="padding-top:6px;border-top:1px solid var(--border);">
+          <span class="text-dim" style="font-size:10px;">Andmebaas: IndexedDB + localStorage</span>
+          <button onclick="confirmResetToSeedData()" class="text-danger" style="font-size:11px;font-weight:600;">Taasta 26.11 algseis</button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- FLOATING REST TIMER BAR -->
+  <div id="restTimerBar" class="rest-bar-wrap">
+    <div id="restTimerCard" class="rest-card">
+      <div class="row-between">
+        <div style="display:flex;align-items:center;gap:8px;min-width:0;">
+          <button id="restTimerPlayPauseBtn" onclick="toggleRestTimerPause()" class="day-badge" style="cursor:pointer;">▶</button>
+          <div style="min-width:0;">
+            <div style="display:flex;align-items:baseline;gap:6px;">
+              <span id="restTimerCountdown" class="stopwatch-time tabular" style="font-size:14px;font-weight:700;">00:00</span>
+              <span id="restTimerStatusLabel" class="text-muted" style="font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:110px;">Puhkepaus</span>
+            </div>
+            <div class="progress-track" style="width:105px;height:4px;margin-top:4px;">
+              <div id="restTimerProgress" class="progress-fill" style="width:0%;"></div>
+            </div>
+          </div>
+        </div>
+
+        <div style="display:flex;align-items:center;gap:4px;flex-shrink:0;">
+          <button onclick="adjustRestTimer(-15)" class="btn-xs">-15s</button>
+          <button onclick="adjustRestTimer(15)" class="btn-xs">+15s</button>
+          <button onclick="startRestTimer(90, 'Paus 90 s')" class="btn-xs">90s</button>
+          <button onclick="startRestTimer(150, 'Paus 2,5 min')" class="btn-xs">2.5m</button>
+          <button onclick="stopRestTimer()" class="btn-icon-xs">✕</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- BOTTOM 5-TAB NAVIGATION -->
+  <nav class="bottom-nav">
+    <div class="nav-grid">
+      <button onclick="switchTab('trenn')" id="navBtn-trenn" class="nav-btn active"><span>Trenn</span></button>
+      <button onclick="switchTab('agent')" id="navBtn-agent" class="nav-btn"><span>Agent<span class="nav-dot"></span></span></button>
+      <button onclick="switchTab('paevik')" id="navBtn-paevik" class="nav-btn"><span>Päevik</span></button>
+      <button onclick="switchTab('areng')" id="navBtn-areng" class="nav-btn"><span>Areng</span></button>
+      <button onclick="switchTab('chati')" id="navBtn-chati" class="nav-btn"><span>Andmed</span></button>
+    </div>
+  </nav>
+
+  <script src="./program.js"></script>
+  <script src="./seed_data.js"></script>
+  <script src="./db.js"></script>
+  <script src="./analyzer.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>

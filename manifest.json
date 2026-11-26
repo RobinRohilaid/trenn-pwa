@@ -1,0 +1,20 @@
+{
+  "name": "Trenn & Reaalaja Agent",
+  "short_name": "Trenn PRO",
+  "description": "8-nädalane jõusaali- ja taastumisrakendus reaalajas treeninguagendiga",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#09090b",
+  "theme_color": "#09090b",
+  "lang": "et",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
